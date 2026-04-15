@@ -1,0 +1,9 @@
+[submodule "backend"]
+	path = backend
+	url = git@github.com:mujibur-rahman/backend.git
+[submodule "SwiftDriveDriver"]
+	path = SwiftDriveDriver
+	url = git@github.com:mujibur-rahman/SwiftDriveDriver.git
+[submodule "SwiftPassenger"]
+	path = SwiftPassenger
+	url = git@github.com:mujibur-rahman/SwiftPassenger.git

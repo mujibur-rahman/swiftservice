@@ -1,0 +1,64 @@
+powershell# 
+
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-20"
+$env:PATH = "$env:JAVA_HOME\bin;" + $env:PATH
+ls "$env:LOCALAPPDATA\Android\Sdk\platform-tools\"
+$sdkPath = "$env:LOCALAPPDATA\Android\Sdk"
+$env:PATH = "$env:PATH;$sdkPath\platform-tools;$sdkPath\emulator"
+
+# Verify
+adb version
+
+adb devices
+
+start emulator:
+Start-Process -FilePath "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -ArgumentList "-avd Pixel_10"
+
+
+Start-Process -FilePath "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -ArgumentList "-avd Pixel_9 -no-snapshot-load" 
+
+# Run this once in PowerShell as Administrator:
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+
+# Kill and restart ADB server
+adb kill-server
+adb start-server
+
+# Check if device is back
+adb devices
+# Should show: emulator-5554   device  (not "offline")
+
+
++61461519553
+mujibur
+mujib.rahman.bd@gmail.com
+mdmrahman@csu.edu.au
+
+# Stop and remove the current container
+docker stop redis-local
+docker rm redis-local
+
+# Recreate with port exposed to Windows
+docker run -d `
+  --name redis-local `
+  --restart unless-stopped `
+  -p 6379:6379 `
+  redis:latest
+
+# Verify it worked — should now show 0.0.0.0:6379->6379/tcp
+docker ps --format "table {{.Names}}\t{{.Image}}\t{{.Ports}}"
+
+
+
+
+
+
+
+docker run -d `
+  --name postgres-rideshare `
+  --restart unless-stopped `
+  -e POSTGRES_DB=rideshare_db `
+  -e POSTGRES_USER=postgres `
+  -e POSTGRES_PASSWORD=password123 `
+  -p 5432:5432 `
+  postgres:16-alpine

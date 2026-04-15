@@ -1,0 +1,87 @@
+# docker-compose.yml
+version: "3.9"
+
+services:
+
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: swiftride_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: rideshare_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis ────────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: swiftride_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── FastAPI Backend ──────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: swiftride_backend
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/rideshare_db
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: change-me-in-production-super-long-secret-key
+      FL_ROUNDS: "10"
+      FL_MIN_CLIENTS: "2"
+    ports:
+      - "8000:8000"   # HTTP / WebSocket API
+      - "8080:8080"   # FL Server (surge)
+      - "8081:8081"   # FL Server (eta)
+      - "8082:8082"   # FL Server (demand)
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - fl_models:/tmp/fl_models
+    restart: unless-stopped
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn main:socket_app --host 0.0.0.0 --port 8000 --workers 2"
+
+  # ── FL Simulation Worker (optional standalone) ───────────────────────────────
+  fl_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: swiftride_fl_worker
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/rideshare_db
+    depends_on:
+      - backend
+    volumes:
+      - fl_models:/tmp/fl_models
+    command: >
+      python -m app.fl.fl_simulation --model surge --rounds 10 --clients 5
+    profiles:
+      - simulation  # only starts with: docker compose --profile simulation up
+
+volumes:
+  postgres_data:
+  redis_data:
+  fl_models:
